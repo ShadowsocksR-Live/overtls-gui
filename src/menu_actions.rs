@@ -47,7 +47,7 @@ pub fn handle_menu_command(parent: &dyn WxWidget, model: &CustomDataViewTreeMode
                         ptr
                     });
                     if let Some(ptr) = added {
-                        model.item_added::<ServerNode>(None, ptr);
+                        unsafe { model.item_added::<ServerNode>(None, ptr) };
                     }
                 }
                 Err(e) => {
@@ -70,7 +70,7 @@ pub fn handle_menu_command(parent: &dyn WxWidget, model: &CustomDataViewTreeMode
                         *rc.borrow_mut() = updated_node;
                         // Notify the view that this item changed
                         let ptr: *const ServerNode = get_raw_pointer(&rc);
-                        model.item_changed::<ServerNode>(ptr);
+                        unsafe { model.item_changed::<ServerNode>(ptr) };
                         persist_model_servers(cfg, model);
                     }
                 } else {
@@ -92,7 +92,7 @@ pub fn handle_menu_command(parent: &dyn WxWidget, model: &CustomDataViewTreeMode
                     Some(ptr)
                 });
                 if let Some(Some(ptr)) = added {
-                    model.item_added::<ServerNode>(None, ptr);
+                    unsafe { model.item_added::<ServerNode>(None, ptr) };
                     persist_model_servers(cfg, model);
                 }
             }
@@ -132,7 +132,7 @@ pub fn handle_menu_command(parent: &dyn WxWidget, model: &CustomDataViewTreeMode
 
                     if let Some(true) = removed {
                         // Notify view
-                        model.item_deleted::<ServerNode>(None, child_ptr);
+                        unsafe { model.item_deleted::<ServerNode>(None, child_ptr) };
                         // Clear selection context as the item is gone
                         selection_ctx::set_pending_details(None);
                         persist_model_servers(cfg, model);
@@ -211,7 +211,7 @@ pub fn handle_menu_command(parent: &dyn WxWidget, model: &CustomDataViewTreeMode
                             Some(ptr)
                         });
                         if let Some(Some(ptr)) = added {
-                            model.item_added::<ServerNode>(None, ptr);
+                            unsafe { model.item_added::<ServerNode>(None, ptr) };
                             persist_model_servers(cfg, model);
                         }
                     }
@@ -248,7 +248,7 @@ pub fn handle_menu_command(parent: &dyn WxWidget, model: &CustomDataViewTreeMode
                     ptr
                 });
                 if let Some(ptr) = added {
-                    model.item_added::<ServerNode>(None, ptr);
+                    unsafe { model.item_added::<ServerNode>(None, ptr) };
                     persist_model_servers(cfg, model);
                 }
             } else {

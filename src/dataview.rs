@@ -60,7 +60,8 @@ pub fn create_data_view_panel(parent: &dyn WxWidget, model: &CustomDataViewTreeM
         log::info!("Right click at position: {:?}", point);
         let point = point.map(|p| dataview_clone.client_to_screen(p));
 
-        let endabled = selection_ctx::has_pending_details();
+        let enabled = selection_ctx::has_pending_details();
+        let paste_enabled = wxdragon::Clipboard::get().get_text().is_some_and(|text| !text.trim().is_empty());
 
         // Context menu
         let mut dataview_menu = Menu::builder()
@@ -68,15 +69,20 @@ pub fn create_data_view_panel(parent: &dyn WxWidget, model: &CustomDataViewTreeM
             .append_item(MenuId::ExportNode.into(), "Export Node", "Export node")
             .append_item(MenuId::ShowQrCode.into(), "Show QR Code", "Show QR code for node")
             .append_separator()
+            .append_item(MenuId::Copy.into(), "Copy", "Copy node")
+            .append_item(MenuId::Paste.into(), "Paste", "Paste node")
+            .append_separator()
             .append_item(MenuId::Delete.into(), "Delete", "Delete node")
             .append_separator()
             .append_item(MenuId::New.into(), "New", "Create new node")
             .build();
 
-        dataview_menu.enable_item(MenuId::ViewDetails.into(), endabled);
-        dataview_menu.enable_item(MenuId::ExportNode.into(), endabled);
-        dataview_menu.enable_item(MenuId::ShowQrCode.into(), endabled);
-        dataview_menu.enable_item(MenuId::Delete.into(), endabled);
+        dataview_menu.enable_item(MenuId::ViewDetails.into(), enabled);
+        dataview_menu.enable_item(MenuId::ExportNode.into(), enabled);
+        dataview_menu.enable_item(MenuId::ShowQrCode.into(), enabled);
+        dataview_menu.enable_item(MenuId::Copy.into(), enabled);
+        dataview_menu.enable_item(MenuId::Paste.into(), paste_enabled);
+        dataview_menu.enable_item(MenuId::Delete.into(), enabled);
 
         dataview_menu_panel.popup_menu(&mut dataview_menu, point);
     });
@@ -189,7 +195,7 @@ fn enable_widget_dnd(drop_target: &impl WxWidget, model: &CustomDataViewTreeMode
                 // Notify that items were added under the virtual root (None)
                 log::info!("DnD import: notifying items_added for {} item(s)", added_ids.len());
                 // Safety: CustomDataViewTreeModel tracks items by pointer IDs per model contract
-                model_for_dnd.items_added::<ServerNode>(None, added_ids.as_slice());
+                unsafe { model_for_dnd.items_added::<ServerNode>(None, added_ids.as_slice()) };
                 settings::mark_dirty();
                 if let Ok(mut cfg_lock) = cfg_for_dnd.lock()
                     && let Some(servers) = model_for_dnd.with_userdata_mut::<Rc<RefCell<ServerList>>, Vec<ServerNode>>(|list_rc| {

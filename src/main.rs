@@ -512,6 +512,8 @@ fn on_wxdragon_init(
                 // Enable only if there is a pending selection
                 let _ = mbar.enable_item(id.into(), has_sel);
             }
+            let paste_enabled = wxdragon::Clipboard::get().get_text().is_some_and(|text| !text.trim().is_empty());
+            let _ = mbar.enable_item(MenuId::Paste.into(), paste_enabled);
 
             let sub_has_sel = if let Some(notebook) = &*notebook_for_menu_open.borrow() {
                 notebook.selection() == 1

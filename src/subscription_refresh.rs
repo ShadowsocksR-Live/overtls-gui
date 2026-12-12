@@ -80,7 +80,7 @@ fn append_nodes_to_model(model: &CustomDataViewTreeModel, cfg: &AppSettingsRef, 
     });
 
     for ptr in removed_ptrs.iter() {
-        model.item_deleted::<ServerNode>(None, *ptr);
+        unsafe { model.item_deleted::<ServerNode>(None, *ptr) };
     }
 
     let mut waiting: Vec<*const ServerNode> = Vec::new();
@@ -108,7 +108,7 @@ fn append_nodes_to_model(model: &CustomDataViewTreeModel, cfg: &AppSettingsRef, 
             .is_some()
     {
         for ptr in waiting {
-            model.item_added::<ServerNode>(None, ptr);
+            unsafe { model.item_added::<ServerNode>(None, ptr) };
             added += 1;
         }
     }
