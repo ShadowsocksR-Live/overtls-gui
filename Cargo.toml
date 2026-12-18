@@ -52,7 +52,7 @@ strum = { version = "0.28.0", features = ["derive"] }
 strum_macros = "0.28.0"
 systemproxy = { version = "0.3.8", default-features = false }
 tokio = { version = "1.54.2", features = ["full"] }
-tun2proxy = { version = "0.8.8", default-features = false }
+tun2proxy = { version = "0.8.10", default-features = false }
 url = { version = "2.5.9", default-features = false, features = [
     "std",
     "serde",

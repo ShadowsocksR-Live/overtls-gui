@@ -135,14 +135,27 @@ pub fn cook_tun2proxy_config(settings: &crate::settings::AppSettings, running_no
             result.bypass(std::net::SocketAddr::try_from(server).ok()?.ip().into());
 
             let listen_addr = running_node.listen_address()?;
-            result.proxy(listen_addr);
+            result.proxy(normalize_tun2proxy_proxy(listen_addr));
         } else {
             log::warn!("Running node is neither OverTLS nor AnyTLS, cannot configure Tun2Proxy.");
             return None;
         }
     }
 
+    normalize_tun2proxy_proxy_in_place(&mut result.proxy);
     Some(result)
+}
+
+fn normalize_tun2proxy_proxy(mut proxy: tun2proxy::ProxyParameters) -> tun2proxy::ProxyParameters {
+    normalize_tun2proxy_proxy_in_place(&mut proxy);
+    proxy
+}
+
+fn normalize_tun2proxy_proxy_in_place(proxy: &mut tun2proxy::ProxyParameters) {
+    if proxy.proxy_type == tun2proxy::ProxyType::Mixed {
+        log::debug!("Tun2Proxy only accepts a single upstream proxy type; converting mixed:// to socks5://.");
+        proxy.proxy_type = tun2proxy::ProxyType::Socks5;
+    }
 }
 
 pub fn normalize_connect_host(host: &str) -> &str {
@@ -388,4 +401,29 @@ fn stop_thread_with_cancel_token(running_token: &CancelTokenPtr, running_handle:
         return Err(std::io::Error::other(format!("Failed to join running thread: {e}")));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn converts_mixed_proxy_to_socks5_for_tun2proxy() {
+        let mut proxy: tun2proxy::ProxyParameters = "mixed://127.0.0.1:1080".try_into().unwrap();
+
+        normalize_tun2proxy_proxy_in_place(&mut proxy);
+
+        assert_eq!(proxy.proxy_type, tun2proxy::ProxyType::Socks5);
+        assert_eq!(proxy.to_string(), "socks5://127.0.0.1:1080");
+    }
+
+    #[test]
+    fn preserves_explicit_tun2proxy_proxy_type() {
+        let mut proxy: tun2proxy::ProxyParameters = "http://127.0.0.1:8080".try_into().unwrap();
+
+        normalize_tun2proxy_proxy_in_place(&mut proxy);
+
+        assert_eq!(proxy.proxy_type, tun2proxy::ProxyType::Http);
+        assert_eq!(proxy.to_string(), "http://127.0.0.1:8080");
+    }
 }
